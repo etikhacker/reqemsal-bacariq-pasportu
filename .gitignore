@@ -1,0 +1,9 @@
+node_modules/
+.npm-cache/
+output/
+.playwright-cli/
+*.zip
+*.log
+.vercel/
+.env
+.env.*

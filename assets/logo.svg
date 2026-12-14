@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Rəqəmsal Bacarıq Pasportu</title>
+  <defs>
+    <linearGradient id="cover" x2=".85" y2="1">
+      <stop stop-color="#207aff"/>
+      <stop offset="1" stop-color="#1044ce"/>
+    </linearGradient>
+  </defs>
+  <path fill="#04b9cd" d="M5 19Q5 11 14 9L46 1Q51 0 51 5V42L5 50Z"/>
+  <path fill="#fff" d="M6 21Q6 14 14 13L53 7V36H6Z"/>
+  <rect x="5" y="12" width="54" height="51" rx="9" fill="url(#cover)"/>
+  <path fill="#073fb7" opacity=".6" d="M15 12h3v51h-3z"/>
+  <circle cx="37" cy="33" r="14" fill="white"/>
+  <path fill="none" stroke="#1457de" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.8" d="m30 33 5 5 9-10"/>
+  <rect fill="#fff" x="26" y="51" width="22" height="4" rx="2"/>
+</svg>
