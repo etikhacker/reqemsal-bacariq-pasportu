@@ -54,13 +54,11 @@ async function build() {
   }finally{await browser.close()}
   }
   const mimes={svg:'image/svg+xml',png:'image/png',webp:'image/webp',woff2:'font/woff2',pdf:'application/pdf'};
-  let html=read('index.html').replace(/<script defer.*<\/script>/g,'')
+  let html=read('index.html').replace(/^  <script defer.*<\/script>/gm,'')
     .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
-    .replace('</body>',()=>['assets/icons.js','assets/qrcode.js','data.js','editor.js','app.js'].map(file=>'<script>'+read(file)+'</script>').join('\n')+'</body>')
+    .replace('</body>',()=>['assets/icons.js','assets/qrcode.js','data.js','editor.js','sharing.js','app.js'].map(file=>'<script>'+read(file)+'</script>').join('\n')+'</body>')
     .replace(/(assets\/[\w-]+\.(svg|png|webp|woff2|pdf))(?:\?v=\d+)?/g,(_,path,ext)=>'data:'+mimes[ext]+';base64,'+fs.readFileSync(path).toString('base64'));
   const notices=['Inter','Phosphor'].map(name=>read('assets/'+name+'-LICENSE.txt')).join('\n');
   fs.writeFileSync('Bacariq-Pasportu-Demo.html',html+'\n<!--\n'+notices+'\n-->');
 }
 build().catch(err=>{console.error(err);process.exitCode=1});
-
-

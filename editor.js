@@ -1,5 +1,5 @@
 'use strict';
-// Private drafts stay on this device. Only the fixed sample is shared via public URLs.
+// Local drafts and read-only snapshots have separate lifetimes.
 const profileKey = 'rbp-profile-v1';
 const pendingPhotoKey = 'rbp-pending-photo';
 let pendingPhoto='';
@@ -7,6 +7,7 @@ const sessionKey = 'rbp-session';
 const sampleItems = Object.fromEntries(Object.entries(sections).map(([k,s])=>[k,s.items]));
 let draft = null, signedIn = false, own = false;
 let person = samplePerson;
+let activeProfile=null;
 try {
   signedIn = sessionStorage.getItem(sessionKey)==='demo';
   pendingPhoto=localStorage.getItem(pendingPhotoKey)||'';
@@ -27,18 +28,20 @@ function escapeText(value){
 function safeFields(obj){
   return Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,escapeText(v)]));
 }
-function selectProfile(privateView){
-  own=Boolean(draft && signedIn && privateView);
-  person=own?safeFields(draft.person):samplePerson;
+function selectProfile(privateView,shared=null){
+  activeProfile=shared||(signedIn&&privateView?draft:null);
+  own=Boolean(activeProfile);
+  person=own?safeFields(activeProfile.person):samplePerson;
   for(const [k,s] of Object.entries(sections)){
-    s.items=own?draft[k].map(item=>({
+    s.items=own?activeProfile[k].map(item=>({
       ...safeFields(item),logo:null,score:Math.max(0,Math.min(100,Number(item.score)||0)),
-      tags:(Array.isArray(item.tags)?item.tags:[]).filter(t=>Number.isInteger(t)&&t>=0&&t<draft.bacariqlar.length)
+      tags:(Array.isArray(item.tags)?item.tags:[]).filter(t=>Number.isInteger(t)&&t>=0&&t<activeProfile.bacariqlar.length)
     })):sampleItems[k];
   }
 }
 function persist(next){
   try{
+    markShareChanged();
     if(next) localStorage.setItem(profileKey,JSON.stringify(next));
     else localStorage.removeItem(profileKey);
   }catch{
@@ -55,7 +58,7 @@ function field(key,label,value='',options='',type='text'){
 function editForm(title,fields,submit,saveLabel='Yadda saxla'){
   show(title,`<form id="editor" autocomplete="off">
     ${fields}
-    <p class="privacy">${icon('info')}Yalnız bu brauzerdə saxlanılır. Həssas məlumat daxil etməyin.</p>
+    <p class="privacy">${icon('info')}Dəyişikliklər brauzerdə saxlanılır. Keçiddə görünməsi üçün paylaşımı yeniləyin.</p>
     <div class="actions"><button type="button" data-action="close" class="btn">Ləğv et</button>
     <button class="btn primary" type="submit">${saveLabel}</button></div></form>`);
   const form=$('#editor');
@@ -233,6 +236,10 @@ function recordControls(value){
     <button class="btn danger" data-delete="${value}">${icon('trash')}Sil</button></div>`;
 }
 function confirmDelete(value){
+  if(value==='profile'&&(publishing||currentShare())){
+    show('Aktiv paylaşım','<p>Pasportu silməzdən əvvəl paylaşımı dayandırın.</p>'+button('share','share-network','Paylaşımı idarə et','primary'));
+    return;
+  }
   const [key,num]=value.split('/');
   const i=Number(num);
   const profile=key==='profile';
@@ -257,7 +264,7 @@ function confirmDelete(value){
 function personalCV(){
   const sheet=document.createElement('div');
   sheet.id='print-cv';
-  sheet.innerHTML=`${isPortrait(draft.photo)?photo:''}<h1>${person.name}</h1><h3>${person.role}</h3>
+  sheet.innerHTML=`${isPortrait(activeProfile.photo)?photo:''}<h1>${person.name}</h1><h3>${person.role}</h3>
     <p>${[person.city,person.email].filter(Boolean).join(' · ')}</p><p>${person.bio}</p>
     ${keys.map(k=>{
       const s=sections[k];

@@ -159,6 +159,19 @@ dialog .row .badge{display:none}
 dialog .row>.icon{margin-left:auto}
 .bigqr{width:190px;margin:0 auto 12px}
 .bigqr svg{display:block}
+.bigqr{width:min(258px,100%);padding:6px;background:#fff}
+.qr-create{min-width:106px;color:var(--blue)}
+.qr-create>.icon{height:72px;width:72px;margin:auto}
+.qr-create span{font-weight:600}
+.stop-share{display:block;margin:20px auto 0;color:#ad2135;font-weight:560}
+#shareStatus:not(:empty){color:#944811;background:#fff5e4;border-radius:9px;padding:10px;margin-top:12px}
+.share-actions button:disabled,.stop-share:disabled{opacity:.55;cursor:wait}
+.share-actions{flex-wrap:wrap}
+@media(max-width:590px){
+ .passport .qr-create{min-width:78px}
+ .passport .qr-create>.icon{width:47px;height:47px}
+ .passport .qr-create span{display:block;font-size:10px}
+}
 .center{display:flex;justify-content:center}
 .share-actions .btn{flex:auto}
 dialog .text{margin-top:20px}

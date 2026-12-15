@@ -6,12 +6,16 @@ const online = /^https?:$/.test(location.protocol);
 const link = new URL('#baxis/'+samplePerson.id,location.href).href;
 const local=!online||['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 let qrImage, photo, seal, pdf, badge;
-function setPresentation(){
+function makeQR(value){
   const qr = qrcode(0,'M');
-  qr.addData(local||own ? person.id : link);
+  qr.addData(value);
   qr.make();
-  qrImage=qr.createSvgTag({cellSize:5,margin:8,scalable:true});
-  const image=own?draft.photo:signedIn && route!=='baxis'?pendingPhoto:'';
+  return qr.createSvgTag({cellSize:5,margin:16,scalable:true});
+}
+function setPresentation(){
+  const s=own&&route!=='baxis'?currentShare():null;
+  qrImage=own?(s?makeQR(shareUrl(s)):''):makeQR(local?person.id:link);
+  const image=own?activeProfile.photo:signedIn && route!=='baxis'?pendingPhoto:'';
   photo=portrait(image);
   seal=own?'':sampleSeal;
   pdf=own?button('print','printer','CV-ni çap et'):samplePdf;
@@ -23,7 +27,7 @@ const samplePhoto = '<img class="portrait" src="assets/murad.webp" alt="Murad Ə
 function portrait(image){
   if(isPortrait(image)) return `<img class="portrait" src="${image}" alt="Profil şəkli">`;
   if(!own) return samplePhoto;
-  const initials=draft.person.name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toLocaleUpperCase('az');
+  const initials=activeProfile.person.name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toLocaleUpperCase('az');
   return `<span class="portrait initials">${escapeText(initials)}</span>`;
 }
 const sampleSeal = '<span class="seal" title="Demo profil">'+icon('seal-check')+'</span>';
@@ -83,7 +87,9 @@ function passport(){
       <div class="location">${icon('map-pin')}${person.city}</div>
       <div class="id">Pasport ID <strong>${person.id}</strong>${iconBtn('copy','copy','Pasport ID-ni kopyala')}</div>
     </div>
-    <button class="qr" data-action="qr" aria-label="QR-kodu böyüt">${qrImage}<span>${icon('arrows-out-simple')}Böyüt</span></button>
+    ${route==='baxis'&&own?'':qrImage?
+      `<button class="qr" data-action="qr" aria-label="QR-kodu böyüt">${qrImage}<span>${icon('arrows-out-simple')}Böyüt</span></button>`:
+      `<button class="qr qr-create" data-action="qr" aria-label="QR-kod yarat">${icon('qr-code')}<span>QR-kod yarat</span></button>`}
   </section>`;
 }
 function tile(k){
@@ -128,7 +134,7 @@ function overview(){
     <div class="actions">${pdf}${button('share','share-network','Paylaş','primary')}</div></div>
     <div class="edit-strip">
       <div><b>${own?'Şəxsi məlumatlarım':'Nümunə profil'}</b>
-      <p>${own?'Əlavə etdiyiniz məlumatlar yalnız bu brauzerdə saxlanılır.':'Məlumatlarınızı daxil edib öz pasportunuzu yaradın.'}</p></div>
+      <p>${own?shareSummary():'Məlumatlarınızı daxil edib öz pasportunuzu yaradın.'}</p></div>
       <div class="actions">${button('profile','pencil-simple',own?'Redaktə et':'Məlumatlarımı daxil et',own?'':'primary')}
       ${own?button('add','plus','Əlavə et','primary'):''}</div>
     </div>
@@ -163,10 +169,10 @@ function verify(){
     <button class="text" data-action="example">Nümunə ID-dən istifadə et ${icon('arrow-right')}</button>
     </section>`;
 }
-function employer(){
+function employer(shared=false){
   if(param!==person.id) return `<section class="card check"><h1>Pasport tapılmadı</h1><p>Keçiddəki nömrə demo məlumatlarına uyğun gəlmir.</p><a href="#yoxla" class="btn">Yenidən yoxla</a></section>`;
   return `<div class="heading"><h1>Namizədin pasportu</h1>${pdf}</div>
-    ${own?'<div class="banner personal">Şəxsi pasportun önizləməsi. Qeydlər istifadəçi tərəfindən daxil edilib və təsdiqlənməyib.</div>':'<div class="banner">'+icon('shield-check')+'<span><b>Pasport demo bazasında tapıldı.</b> Məlumatlar nümunədir və rəsmi təsdiq sayılmır.</span></div>'}
+    ${own?'<div class="banner personal">'+(shared?'Paylaşılan pasport.':'Şəxsi pasportun önizləməsi.')+' Qeydləri istifadəçi daxil edib və onlar təsdiqlənməyib.</div>':'<div class="banner">'+icon('shield-check')+'<span><b>Pasport demo bazasında tapıldı.</b> Məlumatlar nümunədir və rəsmi təsdiq sayılmır.</span></div>'}
     ${passport()}
     ${own&&(person.email||person.bio)?'<div class="card about"><b>'+person.email+'</b><p>'+person.bio+'</p></div>':''}
     ${keys.map(k=>panel(k,sections[k].short)).join('')}`;
@@ -182,7 +188,13 @@ function login(){
     </section>`;
 }
 function render(){
+  const version=++viewVersion;
   [route,param] = (location.hash.slice(1)||'giris').split('/');
+  if(route==='p'){
+    closeMenu();
+    modal.close();
+    return openSharedView(location.hash.slice(1),version);
+  }
   const guest=['giris','baxis','yoxla'].includes(route);
   if(!guest&&(!signedIn||!['icmal',...keys].includes(route))){
     history.replaceState(null,'','#giris');
@@ -279,14 +291,10 @@ async function copy(value){
   toast(value===person.id?'Pasport ID-si kopyalandı':'Keçid kopyalandı');
 }
 function share(){
-  if(own) return show('Şəxsi pasport',`
-    <div class="bigqr">${qrImage}</div><strong class="center">${person.id}</strong>
-    <p>QR-kod yalnız pasport nömrəsini göstərir. Bu pasporta yalnız bu brauzerdə demo ilə daxil olduqdan sonra baxmaq olar.</p>
-    <p>Başqası ilə paylaşmaq üçün çap pəncərəsində “PDF kimi saxla” seçin.</p>
-    <div class="share-actions">${button('copy','copy','ID-ni kopyala')}${button('print','printer','CV-ni çap et','primary')}</div>
-    <a href="#baxis/${person.id}" class="text center">Önizləmə ${icon('arrow-up-right')}</a>`);
+  if(own) return personalShare();
 
   show('Pasportu paylaş',`
+    ${pendingPhoto&&route==='icmal'?'<p class="note">Bu, Muradın nümunə pasportudur. Öz şəklinizi və məlumatlarınızı paylaşmaq üçün əvvəlcə şəxsi pasportunuzu yaradın.</p>'+button('profile','user-circle','Öz pasportumu yarat','primary'):''}
     <div class="bigqr">${qrImage}</div><strong class="center">${person.id}</strong>
     <p>${local?'Bu demo yerli cihazda açılıb. İşəgötürən eyni demoda “Pasportu yoxla” bölməsinə bu ID-ni daxil edə bilər.':'İşəgötürən QR-kodu skan etməklə və ya keçidi açmaqla nümunə pasporta baxa bilər.'}</p>
     <div class="share-actions">
@@ -296,6 +304,10 @@ function share(){
     <a class="text center" href="#baxis/${person.id}">İşəgötürən kimi bax ${icon('arrow-up-right')}</a>`);
 }
 const actions={
+  publish:()=>updateShare(),
+  stopShare:()=>updateShare(true),
+  copyShared:()=>{const s=currentShare();if(s)copy(shareUrl(s));else personalShare()},
+  retryShare:render,
   enter(){
     setSession(true);
     modal.close();
@@ -314,7 +326,7 @@ const actions={
     } else document.body.classList.toggle('collapsed');
   },
   help(){
-    show('Demo haqqında',`<p>“Demo ilə giriş” düyməsini seçin. “Məlumatlarım” bölməsində şəxsi pasportunuzu yaradın. Sertifikat, layihə, bacarıq və təlimlərinizi “Əlavə et” düyməsi ilə daxil edin. Dəyişikliklər yalnız bu brauzerdə saxlanılır.</p>
+    show('Demo haqqında',`<p>“Demo ilə giriş” düyməsini seçin. “Məlumatlarım” bölməsində şəxsi pasportunuzu yaradın. “Paylaş” bölməsində QR-kod yaradın. Məlumatları dəyişdikdən sonra “Paylaşımı yenilə” seçin.</p>
     <h3>Pasport necə yoxlanılır?</h3>
     <p>“Pasportu yoxla” bölməsində <b>${samplePerson.id}</b> nömrəsini daxil edin. Demo bazasında uyğun qeyd varsa, namizədin pasportu açılacaq.</p>
     <p class="note">SİMA İmza, dövlət reyestrləri və blokçeynə real bağlantı yoxdur. Təsdiq nişanları və ballar nümayiş üçündür.</p>
