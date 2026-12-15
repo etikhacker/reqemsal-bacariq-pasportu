@@ -61,7 +61,7 @@ main{margin:auto;max-width:1310px;padding:32px var(--pad) 46px;display:grid;gap:
 .actions{gap:12px}
 .passport{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;gap:26px;border-radius:20px;border:1px solid #cbdff9;background:linear-gradient(110deg,#e3efff,#f2f8ff 35%,#d6eaff);padding:32px 3.5%;min-height:clamp(210px,16.6vw,247px)}
 .passport:before{content:"";position:absolute;inset:0;z-index:-1;background:url(assets/baku.webp) right bottom / 66% 100% no-repeat;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent 34%,#000 58%,#000 75%,#0003 98%);opacity:.82}
-.passport>.portrait{width:clamp(105px,9vw,136px);height:auto;border:4px solid white;box-shadow:0 3px 12px #2247741a}
+.passport .portrait{width:clamp(105px,9vw,136px);height:auto;border:4px solid white;box-shadow:0 3px 12px #2247741a}
 .identity h2{gap:9px;font-size:clamp(25px,2.1vw,32px);font-weight:715}
 .seal{color:#1767ee}
 .seal .icon{width:25px;height:25px}
@@ -212,7 +212,7 @@ dialog .text{margin-top:20px}
  .panels .row .badge{font-size:11px;padding:4px 7px;gap:4px}
  .panels .badge .icon{width:14px;height:14px}
  .panels .row>.icon{display:block}
- .passport>.portrait{width:84px}
+ .passport .portrait{width:84px}
  .identity h2{font-size:22px}
  .identity p{font-size:14px}
  .passport{min-height:190px;padding:20px}
@@ -241,7 +241,7 @@ dialog .text{margin-top:20px}
  .search{width:100%}
  .passport{align-items:flex-start;gap:13px;padding:21px 15px 107px;border-radius:16px}
  .passport:before{background-position:right bottom;background-size:100% 100%;top:51%;mask-image:linear-gradient(transparent,#000 28%);opacity:.9}
- .passport>.portrait{width:70px;border-width:3px}
+ .passport .portrait{width:70px;border-width:3px}
  .identity h2{font-size:21px;gap:5px}
  .seal .icon{width:20px;height:20px}
  .location{font-size:12px}
@@ -273,7 +273,7 @@ dialog .text{margin-top:20px}
 }
 @media(max-width:365px){
  :root{--pad:12px}
- .passport>.portrait{width:53px}
+ .passport .portrait{width:53px}
  .passport{gap:8px;padding-left:10px}
  .tile{gap:7px}
  .crumb{font-size:12px}
@@ -314,7 +314,7 @@ dialog .text{margin-top:20px}
 .choices .square{width:40px;height:40px}
 .empty-add,.no-items{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:24px 0;color:#1455cc;border:1px dashed #c4d4ef;border-radius:10px;font-weight:550;margin:16px 0}
 .portrait.initials{display:grid;place-items:center;font-weight:660;aspect-ratio:1;background:#d0e1ff;color:#1754bd;flex:none}
-.passport>.initials{font-size:clamp(21px,3vw,40px)}
+.passport .initials{font-size:clamp(21px,3vw,40px)}
 .identity{min-width:0;max-width:55%}
 .identity,.row-text,.skill,.account,.panel,dialog,.about,.initials{overflow-wrap:anywhere}
 .account span:not(.initials){max-width:155px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
@@ -365,5 +365,28 @@ dialog .text{margin-top:20px}
  #print-cv p{white-space:pre-line}
  #print-cv footer{margin-top:30px;color:#52627c;font-size:9pt}
 }
-
-
+.change-photo{position:relative;flex:none;display:block;border-radius:50%}
+.change-photo>img.portrait{display:block;aspect-ratio:1}
+.change-photo>span:last-child{position:absolute;bottom:0;right:2%;display:grid;place-items:center;width:clamp(32px,3vw,40px);aspect-ratio:1;color:white;background:var(--blue);border:3px solid white;border-radius:50%;box-shadow:0 2px 6px #18355f2b}
+.change-photo>span:last-child .icon{width:62%;height:62%}
+.change-photo:hover>span:last-child{background:#1049c8}
+.photo-field{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:14px}
+.photo-preview{display:grid;place-items:center;color:#537bb7;background:#eff5ff;border-radius:50%}
+.photo-preview,.photo-preview .portrait{width:76px;height:76px;font-size:24px}
+.photo-preview>.icon{width:54px;height:54px}
+.photo-field small{font-size:12px;color:var(--muted)}
+.photo-buttons{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.photo-buttons .text{margin:0;padding:5px 0;font-size:13px}
+.photo-buttons .danger{color:#b3222c}
+.photo-buttons [hidden]{display:none}
+.photo-error:not(:empty){grid-column:1/-1;color:#b3222c;margin-top:10px;font-size:13px}
+#editor button:disabled{cursor:wait;opacity:.55}
+#print-cv .portrait{float:right;width:86px;height:86px;margin:0 0 14px 18px}
+@media(max-width:740px){
+ .change-photo>span:last-child{width:28px;border-width:2px;right:-3px;bottom:-2px}
+}
+@media(max-width:390px){
+ .photo-field{padding:10px;column-gap:10px}
+ .photo-preview,.photo-preview .portrait{width:58px;height:58px}
+ .photo-buttons{gap:8px}
+}

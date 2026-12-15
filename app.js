@@ -11,7 +11,8 @@ function setPresentation(){
   qr.addData(local||own ? person.id : link);
   qr.make();
   qrImage=qr.createSvgTag({cellSize:5,margin:8,scalable:true});
-  photo=own?'<span class="portrait initials">'+escapeText(draft.person.name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toLocaleUpperCase('az'))+'</span>':samplePhoto;
+  const image=own?draft.photo:signedIn && route!=='baxis'?pendingPhoto:'';
+  photo=portrait(image);
   seal=own?'':sampleSeal;
   pdf=own?button('print','printer','CV-ni çap et'):samplePdf;
   badge=own?'<span class="badge pending">'+icon('info')+'Təsdiqlənməyib</span>':sampleBadge;
@@ -19,6 +20,12 @@ function setPresentation(){
 const brand = '<a class="brand" href="#icmal" aria-label="Rəqəmsal Bacarıq Pasportu"><img src="assets/logo.svg?v=2" width="44" height="44" alt=""><span>Rəqəmsal<br>Bacarıq Pasportu</span></a>';
 const demo = '<button class="demo" data-action="help">Demo versiya</button>';
 const samplePhoto = '<img class="portrait" src="assets/murad.webp" alt="Murad Əliyev">';
+function portrait(image){
+  if(isPortrait(image)) return `<img class="portrait" src="${image}" alt="Profil şəkli">`;
+  if(!own) return samplePhoto;
+  const initials=draft.person.name.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toLocaleUpperCase('az');
+  return `<span class="portrait initials">${escapeText(initials)}</span>`;
+}
 const sampleSeal = '<span class="seal" title="Demo profil">'+icon('seal-check')+'</span>';
 const samplePdf = '<a class="btn" download="Murad-Aliyev-CV.pdf" href="assets/Murad-Aliyev-CV.pdf">'+icon('download-simple')+'CV-ni yüklə</a>';
 const sima = '<button class="sima btn" data-action="sima">'+icon('fingerprint-simple')+'SİMA İmza ilə giriş</button>';
@@ -68,7 +75,8 @@ function header(){
 }
 function passport(){
   return `<section class="passport" aria-label="Bacarıq pasportu">
-    ${photo}
+    ${route==='icmal'?`<button class="change-photo" data-action="photo" aria-label="Profil şəklini dəyiş" title="Profil şəklini dəyiş">
+      ${photo}<span>${icon('camera')}</span></button>`:photo}
     <div class="identity">
       <h2>${person.name}${seal}</h2>
       <p>${person.role}</p>
@@ -294,6 +302,7 @@ const actions={
     location.hash='icmal';
   },
   profile(){closeMenu();profileForm()},
+  photo:photoForm,
   add:chooseRecord,
   print:personalCV,
   menu(){

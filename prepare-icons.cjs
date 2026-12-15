@@ -6,7 +6,7 @@ list sidebar magnifying-glass check check-circle:fill link-simple fingerprint-si
 qr-code warning-circle briefcase user-circle trophy calendar-dots clock
 buildings info arrows-out-simple globe lock-key book-open medal file-pdf
 code google-logo meta-logo github-logo:fill
-chart-bar user-check caret-up arrow-left plus pencil-simple trash printer`.split(/\s+/);
+chart-bar user-check caret-up arrow-left plus pencil-simple trash printer camera`.split(/\s+/);
 const icons = {};
 for(const item of names){
   const [name, weight='regular'] = item.split(':');

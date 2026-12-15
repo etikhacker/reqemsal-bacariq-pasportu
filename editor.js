@@ -1,12 +1,15 @@
 'use strict';
 // Private drafts stay on this device. Only the fixed sample is shared via public URLs.
 const profileKey = 'rbp-profile-v1';
+const pendingPhotoKey = 'rbp-pending-photo';
+let pendingPhoto='';
 const sessionKey = 'rbp-session';
 const sampleItems = Object.fromEntries(Object.entries(sections).map(([k,s])=>[k,s.items]));
 let draft = null, signedIn = false, own = false;
 let person = samplePerson;
 try {
   signedIn = sessionStorage.getItem(sessionKey)==='demo';
+  pendingPhoto=localStorage.getItem(pendingPhotoKey)||'';
   const saved = JSON.parse(localStorage.getItem(profileKey));
   if(saved?.person?.name && /^RBP-[A-F0-9]{8}$/.test(saved.person.id) &&
      Object.keys(sections).every(k=>Array.isArray(saved[k]))) draft=saved;
@@ -61,7 +64,7 @@ function editForm(title,fields,submit,saveLabel='Yadda saxla'){
     e.preventDefault();
     const fields=new FormData(form);
     const values={};
-    for(const input of form.querySelectorAll('input:not([type=checkbox]), textarea')){
+    for(const input of form.querySelectorAll('input[name]:not([type=checkbox]), textarea')){
       const value=input.value.trim();
       if(input.required&&!value){
         input.setCustomValidity('Bu xananı doldurun.');
@@ -73,10 +76,96 @@ function editForm(title,fields,submit,saveLabel='Yadda saxla'){
     submit(values,fields);
   };
 }
+function isPortrait(data){
+  return typeof data==='string' && /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(data);
+}
+async function readPortrait(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))
+    throw new Error('JPG, PNG və ya WebP formatında şəkil seçin.');
+  if(file.size>10*1024*1024) throw new Error('Şəklin ölçüsü 10 MB-dan çox olmamalıdır.');
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  try{
+    img.src=url;
+    await img.decode();
+    const w=img.naturalWidth,h=img.naturalHeight,side=Math.min(w,h);
+    if(!side) throw new Error();
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=Math.min(512,side);
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',0.88);
+  }catch{
+    throw new Error('Şəkli açmaq mümkün olmadı. Başqa fayl seçin.');
+  }finally{URL.revokeObjectURL(url)}
+}
+function photoFields(){
+  return `<div class="photo-field">
+    <div class="photo-preview"></div>
+    <div><strong>Profil şəkli</strong>
+      <input hidden id="portraitFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Profil şəkli">
+      <div class="photo-buttons"><button type="button" id="choosePhoto" class="text"></button>
+      <button type="button" id="removePhoto" class="text danger">Sil</button></div>
+      <small>JPG, PNG, WebP · 10 MB-dək</small>
+    </div>
+    <div class="photo-error" role="alert"></div>
+  </div>`;
+}
+function bindPhotoFields(standalone){
+  const form=$('#editor'),file=$('#portraitFile'),preview=$('.photo-preview');
+  const choose=$('#choosePhoto'),remove=$('#removePhoto'),error=$('.photo-error');
+  const save=form.querySelector('[type=submit]');
+  let value=(draft?draft.photo:pendingPhoto)||'';
+  function update(){
+    const hasPhoto=isPortrait(value);
+    preview.innerHTML=hasPhoto||own||standalone?portrait(value):icon('user-circle');
+    choose.textContent=hasPhoto||standalone&&!own?'Şəkli dəyiş':'Şəkil seç';
+    remove.hidden=!hasPhoto;
+  }
+  choose.onclick=()=>file.click();
+  remove.onclick=()=>{value='';error.textContent='';update()};
+  file.onchange=async()=>{
+    const selected=file.files[0];
+    if(!selected)return;
+    file.value='';
+    error.textContent='';
+    save.disabled=choose.disabled=remove.disabled=true;
+    choose.textContent='Hazırlanır…';
+    try{value=await readPortrait(selected)}
+    catch(err){error.textContent=err.message}
+    finally{
+      save.disabled=choose.disabled=remove.disabled=false;
+      update();
+    }
+  };
+  update();
+  return ()=>value;
+}
+function photoForm(){
+  editForm('Profil şəklini dəyiş',photoFields()+(own?'':'<p>Seçdiyiniz şəkil öz pasportunuza keçəcək. Nümunə CV və açıq keçid dəyişməyəcək.</p>'),()=>{
+    const image=selected();
+    if(draft){
+      if(!persist({...draft,photo:image}))return;
+    }else{
+      try{
+        if(image)localStorage.setItem(pendingPhotoKey,image);
+        else localStorage.removeItem(pendingPhotoKey);
+      }catch{toast('Şəkli saxlamaq mümkün olmadı. Brauzer yaddaşını yoxlayın.');return}
+      pendingPhoto=image;
+      render();
+    }
+    toast(image?'Şəkil saxlanıldı':'Şəkil silindi');
+  });
+  const selected=bindPhotoFields(true);
+}
 function profileForm(thenAdd){
   const p=draft?.person||{};
   editForm(draft?'Məlumatlarımı redaktə et':'Öz pasportumu yarat',`
     <p>${draft?'Şəxsi məlumatlarınızı yeniləyin.':'Yeni pasport boş olacaq. Nümunə məlumatları ona köçürülməyəcək.'}</p>
+    ${photoFields()}
     ${field('name','Ad və soyad',p.name,'required maxlength="60" placeholder="Adınızı və soyadınızı yazın"')}
     ${field('role','Peşə və ya ixtisas',p.role,'required maxlength="70" placeholder="Məsələn, tələbə"')}
     ${field('city','Şəhər',p.city,'required maxlength="50" placeholder="Məsələn, Bakı"')}
@@ -86,10 +175,14 @@ function profileForm(thenAdd){
       const next=draft?structuredClone(draft):Object.fromEntries(keys.map(k=>[k,[]]));
       const id=p.id||'RBP-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8,'0');
       next.person={...values,id};
+      next.photo=selected();
       if(!persist(next))return;
+      pendingPhoto='';
+      try{localStorage.removeItem(pendingPhotoKey)}catch{}
       if(thenAdd) recordForm(thenAdd);
       else toast('Məlumatlarınız saxlanıldı');
     },thenAdd?'Yadda saxla və davam et':'Yadda saxla');
+  const selected=bindPhotoFields(false);
 }
 function chooseRecord(){
   show('Məlumat əlavə et',`<div class="choices">${keys.map(k=>
@@ -164,7 +257,7 @@ function confirmDelete(value){
 function personalCV(){
   const sheet=document.createElement('div');
   sheet.id='print-cv';
-  sheet.innerHTML=`<h1>${person.name}</h1><h3>${person.role}</h3>
+  sheet.innerHTML=`${isPortrait(draft.photo)?photo:''}<h1>${person.name}</h1><h3>${person.role}</h3>
     <p>${[person.city,person.email].filter(Boolean).join(' · ')}</p><p>${person.bio}</p>
     ${keys.map(k=>{
       const s=sections[k];

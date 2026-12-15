@@ -20,6 +20,8 @@ Yerli fayl və localhost üçün QR-kodda yalnız pasport nömrəsi saxlanılır
 
 ## Öz pasportunuzu yaradın
 
+Portretin üzərindəki kamera düyməsi ilə JPG, PNG və ya WebP şəkli seçib “Yadda saxla” düyməsini basın. Fayl 10 MB-dan böyük olmamalıdır. Şəkil mərkəzdən kvadrat kəsilir və bu brauzerdə saxlanılır. “Məlumatlarım” formasından da şəkli dəyişmək və silmək olur. Şəkil şəxsi CV-də görünür. Nümunə pasportun açıq keçidi və nümunə PDF dəyişmir.
+
 “Məlumatlarımı daxil et” düyməsini seçin. Şəxsi məlumatları yazıb yadda saxlayın. Yeni pasport nümunə profildən ayrıdır. “Əlavə et” ilə bacarıq, sertifikat, layihə və təlim əlavə edin. Əlaqəli bacarıqları seçmək üçün onları əvvəlcədən əlavə edin. Qeydi açanda redaktə və silmə düymələri görünür.
 
 “CV-ni çap et” pəncərəsində PDF kimi saxlamaq mümkündür. Şəxsi QR-kod yalnız yerli pasport nömrəsini göstərir. Nümunə pasportun açıq keçidi şəxsi məlumatları göstərmir.
